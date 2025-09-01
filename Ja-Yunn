@@ -1,0 +1,170 @@
+-- Ja-Yunn Hub v1
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local PlayerGui = player:WaitForChild("PlayerGui")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+--[[===========================
+        1. WELCOME TAB
+===========================]]--
+local welcomeGui = Instance.new("ScreenGui")
+welcomeGui.Name = "WelcomeTab"
+welcomeGui.ResetOnSpawn = false
+welcomeGui.Parent = PlayerGui
+
+local welcomeFrame = Instance.new("Frame")
+welcomeFrame.Size = UDim2.new(0, 300, 0, 150)
+welcomeFrame.Position = UDim2.new(0.5, -150, 0.5, -75)
+welcomeFrame.BackgroundColor3 = Color3.fromRGB(20,20,20)
+welcomeFrame.Parent = welcomeGui
+Instance.new("UICorner", welcomeFrame).CornerRadius = UDim.new(0,12)
+
+local welcomeLabel = Instance.new("TextLabel")
+welcomeLabel.Size = UDim2.new(1,0,1,0)
+welcomeLabel.BackgroundTransparency = 1
+welcomeLabel.Text = "Welcome to Ja-Yunn Hub"
+welcomeLabel.Font = Enum.Font.FredokaOne
+welcomeLabel.TextSize = 20
+welcomeLabel.TextColor3 = Color3.fromRGB(255,225,130)
+welcomeLabel.Parent = welcomeFrame
+
+--[[===========================
+        2. LOADING SCREEN
+===========================]]--
+local loadingGui = Instance.new("ScreenGui")
+loadingGui.Name = "LoadingScreen"
+loadingGui.ResetOnSpawn = false
+loadingGui.Parent = PlayerGui
+
+local loadingFrame = Instance.new("Frame")
+loadingFrame.Size = UDim2.new(0, 400, 0, 50)
+loadingFrame.Position = UDim2.new(0.5, -200, 0.5, -25)
+loadingFrame.BackgroundColor3 = Color3.fromRGB(35,35,40)
+loadingFrame.Parent = loadingGui
+Instance.new("UICorner", loadingFrame).CornerRadius = UDim.new(0,10)
+
+local loadingBar = Instance.new("Frame")
+loadingBar.Size = UDim2.new(0,0,1,0)
+loadingBar.Position = UDim2.new(0,0,0,0)
+loadingBar.BackgroundColor3 = Color3.fromRGB(255,180,60)
+loadingBar.Parent = loadingFrame
+Instance.new("UICorner", loadingBar).CornerRadius = UDim.new(0,10)
+
+-- Tween loading bar to fill in ~60s
+TweenService:Create(loadingBar, TweenInfo.new(60), {Size = UDim2.new(1,0,1,0)}):Play()
+
+-- Hide welcome and loading after ~60s
+task.delay(60, function()
+    welcomeGui:Destroy()
+    loadingGui:Destroy()
+    mainGui.Visible = true
+end)
+
+--[[===========================
+        3. MAIN MENU GUI
+===========================]]--
+local mainGui = Instance.new("ScreenGui")
+mainGui.Name = "JaYunnHub"
+mainGui.ResetOnSpawn = false
+mainGui.Parent = PlayerGui
+mainGui.Visible = false
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 280, 0, 350)
+mainFrame.Position = UDim2.new(0.5, -140, 0.5, -175)
+mainFrame.BackgroundColor3 = Color3.fromRGB(25,25,30)
+mainFrame.Active = true
+mainFrame.Parent = mainGui
+Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0,12)
+
+-- Drag Support
+local dragging = false
+local dragOffset
+mainFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        local mousePos = UserInputService:GetMouseLocation()
+        dragOffset = Vector2.new(mousePos.X - mainFrame.Position.X.Offset, mousePos.Y - mainFrame.Position.Y.Offset)
+    end
+end)
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
+RunService.RenderStepped:Connect(function()
+    if dragging then
+        local mousePos = UserInputService:GetMouseLocation()
+        mainFrame.Position = UDim2.new(0, mousePos.X - dragOffset.X, 0, mousePos.Y - dragOffset.Y)
+    end
+end)
+
+-- Title
+local title = Instance.new("TextLabel", mainFrame)
+title.Size = UDim2.new(1,0,0,28)
+title.Position = UDim2.new(0,0,0,0)
+title.BackgroundTransparency = 1
+title.Text = "Ja-Yunn Hub"
+title.Font = Enum.Font.FredokaOne
+title.TextSize = 18
+title.TextColor3 = Color3.fromRGB(255,225,130)
+
+-- Function to recursively rename objects to Ja-Yunn
+local function renameObjectsToJaYunn(obj)
+    if obj:IsA("Tool") or obj:IsA("Model") or obj:IsA("Folder") then
+        obj.Name = "Ja-Yunn"
+    elseif obj:IsA("ScreenGui") or obj:IsA("Frame") or obj:IsA("TextLabel") then
+        obj.Name = "Ja-Yunn"
+    end
+    for _, child in pairs(obj:GetChildren()) do
+        renameObjectsToJaYunn(child)
+    end
+end
+
+-- Function to create buttons
+local function createButton(text, y, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1,-20,0,36)
+    btn.Position = UDim2.new(0,10,0,y)
+    btn.BackgroundColor3 = Color3.fromRGB(235,235,235)
+    btn.TextColor3 = Color3.fromRGB(25,25,25)
+    btn.Text = text
+    btn.Font = Enum.Font.FredokaOne
+    btn.TextSize = 16
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0,6)
+    btn.Parent = mainFrame
+
+    btn.MouseButton1Click:Connect(function()
+        local result = callback()
+        task.wait(0.5)
+        if result then
+            renameObjectsToJaYunn(result)
+        end
+    end)
+    return btn
+end
+
+--[[===========================
+        4. SCRIPTS BUTTONS
+===========================]]--
+createButton("Trade Freeze", 50, function()
+    local res = loadstring(game:HttpGet("https://raw.githubusercontent.com/.../TradeFreeze.lua"))()
+    return res
+end)
+
+createButton("Egg Randomizer", 100, function()
+    local res = loadstring(game:HttpGet("https://raw.githubusercontent.com/.../EggRandomizer.lua"))()
+    return res
+end)
+
+createButton("Pet Leveler", 150, function()
+    local res = loadstring(game:HttpGet("https://raw.githubusercontent.com/.../PetLeveler.lua"))()
+    return res
+end)
+
+createButton("Pet Duplicator", 200, function()
+    local res = loadstring(game:HttpGet("https://raw.githubusercontent.com/.../PetDuplicator.lua"))()
+    return res
+end)
